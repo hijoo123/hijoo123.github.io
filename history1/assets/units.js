@@ -1,15 +1,16 @@
 // ============================================================
-// 수업 자료 목록 — 선생님은 이 파일만 고치면 됩니다.
+// 수업 자료 목록
 //
-//  title : 주제 제목
-//  pages : 교과서 쪽수 (예: "P8~17")
-//  video : 유튜브 영상 ID 또는 주소 (예: "https://youtu.be/abcd1234")
-//          비워 두면 "영상 준비 중"으로 표시됩니다.
-//  ppt   : PPT 보기 주소. 둘 중 하나를 넣으세요.
-//          ① 구글 슬라이드 → [파일]-[공유]-[웹에 게시]-[삽입]에서 나온 주소
-//          ② PDF 파일 → slides 폴더에 넣고 "slides/topic01.pdf"
-//          비워 두면 "PPT 준비 중"으로 표시됩니다.
+// ★ 평소에는 이 파일을 고칠 필요가 없습니다.
+//   아래 구글 시트 「한국사1 공부방 자료 목록」에 유튜브 주소·PPT 주소를 적으면
+//   공부방에 자동으로 나타납니다.
+//   https://docs.google.com/spreadsheets/d/1ANIWeaxtnLs3GsI2sGdAfAAQu6P2DW8mUmOyDLOLuqc/edit
+//
+//   시트를 읽지 못할 때(인터넷 문제 등)에만 아래 UNITS 목록이 대신 쓰입니다.
 // ============================================================
+
+const SHEET_ID = "1ANIWeaxtnLs3GsI2sGdAfAAQu6P2DW8mUmOyDLOLuqc";
+const SHEET_NAME = "자료목록";
 
 const SITE = {
   title: "한국사1 공부방",
