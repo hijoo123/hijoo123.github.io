@@ -107,6 +107,40 @@ nav.menu a:hover, nav.menu a.on { background: var(--accent-soft); color: var(--a
 }
 .soon h2 { margin: 0 0 6px; color: var(--ink); font-size: 20px; }
 
+/* 질문방 */
+.qna { display: grid; gap: 14px; }
+.qna-me, .qna-ask, .qna-q {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px;
+}
+.qna-me { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.qna-me small { flex-basis: 100%; color: var(--muted); font-size: 13px; }
+.qna-ask { display: grid; gap: 8px; }
+.qna input, .qna select, .qna textarea {
+  font: inherit; font-size: 15px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff; width: 100%;
+}
+.qna-me input { width: auto; flex: 1 1 140px; }
+.qna textarea { resize: vertical; }
+.qna-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.qna-msg { font-size: 14px; color: var(--accent); }
+.qna-btn {
+  border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 700;
+  padding: 8px 18px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.qna-btn.small { padding: 6px 14px; font-size: 14px; }
+.qna-btn:disabled { opacity: .5; cursor: default; }
+.qna-link { border: 0; background: none; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; padding: 0; }
+.qna-link:hover { color: var(--accent); }
+.qna-head { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+#qna-list { display: grid; gap: 10px; }
+.qna-meta { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.qna-text { margin: 6px 0 8px; font-size: 16px; white-space: pre-wrap; }
+.qna-answers { display: grid; gap: 6px; margin-bottom: 6px; }
+.qna-a { background: var(--accent-soft); border-radius: 10px; padding: 8px 12px; }
+.qna-a p { margin: 2px 0 0; white-space: pre-wrap; }
+.qna-reply { display: grid; gap: 6px; margin-top: 8px; }
+.qna-reply[hidden] { display: none; }
+
 footer { padding: 24px 0 40px; color: var(--muted); font-size: 13px; text-align: center; }
 
 .brand, nav.menu a { white-space: nowrap; }

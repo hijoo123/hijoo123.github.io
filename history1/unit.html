@@ -15,6 +15,7 @@
 
   <script src="assets/units.js"></script>
   <script src="assets/common.js"></script>
+  <script src="assets/qna.js"></script>
   <script>
     renderHeader("home");
 
@@ -45,20 +46,26 @@
       <div class="tabs">
         <button class="on" data-t="video">수업 영상</button>
         <button data-t="ppt">수업 PPT</button>
+        <button data-t="qna">질문·답변</button>
       </div>
 
       <section class="panel on" id="p-video">${video}</section>
       <section class="panel" id="p-ppt">${ppt}</section>
+      <section class="panel" id="p-qna"></section>
 
       <div class="tags" style="justify-content:space-between;padding-bottom:40px">
         ${prev ? `<a class="tag" href="unit.html?id=${prev.id}">← 주제 ${pad(prev.id)}</a>` : "<span></span>"}
         ${next ? `<a class="tag" href="unit.html?id=${next.id}">주제 ${pad(next.id)} →</a>` : "<span></span>"}
       </div>`;
 
-    document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
-      document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.t));
-    });
+    let qnaReady = false;
+    function showTab(t) {
+      document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x.dataset.t === t));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + t));
+      if (t === "qna" && !qnaReady) { qnaReady = true; renderQna(document.getElementById("p-qna"), { topic: u.id, units }); }
+    }
+    document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.t));
+    if (location.hash === "#qna") showTab("qna");
     });
   </script>
 </body>

@@ -8,15 +8,20 @@
 </head>
 <body>
   <div id="header"></div>
-  <main class="wrap" style="padding-top:28px;padding-bottom:48px">
-    <div class="soon">
-      <h2>질문 올리기</h2>
-      <p>수업 내용에서 궁금한 점을 질문으로 올리는 곳이에요. 올린 질문은 수행평가에 반영됩니다. (2단계에서 열립니다)</p>
-    </div>
+  <main class="wrap" style="padding-bottom:48px">
+    <section class="unit-head">
+      <h1>질문 올리기</h1>
+      <div class="pages">영상을 보고 궁금한 점을 질문으로 올리고, 친구들의 질문에 답해 보세요. 올린 질문과 답변은 수행평가에 반영됩니다.</div>
+    </section>
+    <div id="qna" style="margin-top:18px"></div>
   </main>
   <div id="footer"></div>
   <script src="assets/units.js"></script>
   <script src="assets/common.js"></script>
-  <script>renderHeader("ask");</script>
+  <script src="assets/qna.js"></script>
+  <script>
+    renderHeader("ask");
+    loadUnits().then(units => renderQna(document.getElementById("qna"), { units }));
+  </script>
 </body>
 </html>
