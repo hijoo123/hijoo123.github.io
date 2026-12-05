@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>한국사1 공부방</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div id="header"></div>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1 id="site-title"></h1>
+      <p id="site-sub"></p>
+    </section>
+    <section class="grid" id="units"></section>
+  </main>
+
+  <div id="footer"></div>
+
+  <script src="assets/units.js"></script>
+  <script src="assets/common.js"></script>
+  <script>
+    renderHeader("home");
+    document.getElementById("site-title").textContent = SITE.title;
+    document.getElementById("site-sub").textContent = SITE.subtitle;
+
+    document.getElementById("units").innerHTML = UNITS.map(u => `
+      <a class="card" href="unit.html?id=${u.id}">
+        <div class="num">주제 ${pad(u.id)}${u.pages ? " · " + u.pages : ""}</div>
+        <div class="title">${u.title}</div>
+        <div class="tags">
+          <span class="tag ${u.video ? "ok" : ""}">${u.video ? "▶ 영상" : "영상 준비 중"}</span>
+          <span class="tag ${u.ppt ? "ok" : ""}">${u.ppt ? "PPT" : "PPT 준비 중"}</span>
+        </div>
+      </a>`).join("");
+  </script>
+</body>
+</html>

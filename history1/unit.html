@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>주제 보기 · 한국사1 공부방</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div id="header"></div>
+
+  <main class="wrap" id="main"></main>
+
+  <div id="footer"></div>
+
+  <script src="assets/units.js"></script>
+  <script src="assets/common.js"></script>
+  <script>
+    renderHeader("home");
+
+    const id = Number(new URLSearchParams(location.search).get("id")) || 1;
+    const u = UNITS.find(x => x.id === id) || UNITS[0];
+    document.title = `주제 ${pad(u.id)} ${u.title} · ${SITE.title}`;
+
+    const video = u.video
+      ? `<div class="frame"><iframe src="${youtubeEmbed(u.video)}" title="수업 영상"
+           allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`
+      : `<div class="empty">영상을 준비하고 있어요.</div>`;
+
+    const ppt = u.ppt
+      ? `<div class="frame doc"><iframe src="${u.ppt}" title="수업 PPT" allowfullscreen></iframe></div>`
+      : `<div class="empty">PPT를 준비하고 있어요.</div>`;
+
+    const prev = UNITS.find(x => x.id === u.id - 1);
+    const next = UNITS.find(x => x.id === u.id + 1);
+
+    document.getElementById("main").innerHTML = `
+      <section class="unit-head">
+        <a class="back" href="index.html">← 전체 주제</a>
+        <h1>주제 ${pad(u.id)}. ${u.title}</h1>
+        ${u.pages ? `<div class="pages">교과서 ${u.pages}</div>` : ""}
+      </section>
+
+      <div class="tabs">
+        <button class="on" data-t="video">수업 영상</button>
+        <button data-t="ppt">수업 PPT</button>
+      </div>
+
+      <section class="panel on" id="p-video">${video}</section>
+      <section class="panel" id="p-ppt">${ppt}</section>
+
+      <div class="tags" style="justify-content:space-between;padding-bottom:40px">
+        ${prev ? `<a class="tag" href="unit.html?id=${prev.id}">← 주제 ${pad(prev.id)}</a>` : "<span></span>"}
+        ${next ? `<a class="tag" href="unit.html?id=${next.id}">주제 ${pad(next.id)} →</a>` : "<span></span>"}
+      </div>`;
+
+    document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+      document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.t));
+    });
+  </script>
+</body>
+</html>
