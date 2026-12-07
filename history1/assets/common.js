@@ -46,7 +46,7 @@ function showLogin(active) {
     <form class="login-card">
       <h2><span>한국사1</span> 공부방</h2>
       <p>처음 한 번만 학번과 확인코드를 적어 주세요.<br>다음부터는 바로 들어와요.</p>
-      <input name="sid" inputmode="numeric" autocomplete="off" placeholder="학번 (예: 20301)" required>
+      <input name="sid" inputmode="numeric" autocomplete="off" placeholder="학번 (예: 2101)" required>
       <input name="code" type="password" inputmode="numeric" autocomplete="off" placeholder="확인코드" required>
       <button type="submit">들어가기</button>
       <div class="login-msg"></div>
