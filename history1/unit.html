@@ -17,6 +17,7 @@
   <script src="assets/common.js"></script>
   <script src="assets/qna.js"></script>
   <script src="assets/speaking.js"></script>
+  <script src="assets/work.js"></script>
   <script>
     renderHeader("home");
 
@@ -46,53 +47,39 @@
 
       <div class="tabs">
         <button class="on" data-t="video">수업 영상</button>
-        <button data-t="ppt">수업 PPT</button>
+        <button data-t="make">영상보고 질문만들기</button>
         <button data-t="talk">말하기 수행</button>
-        <button data-t="qna">질문·답변</button>
+        <button data-t="ppt">수업 PPT</button>
       </div>
 
       <section class="panel on" id="p-video">${video}</section>
+      <section class="panel" id="p-make"></section>
+      <section class="panel" id="p-talk"></section>
       <section class="panel" id="p-ppt">${ppt}</section>
-      <section class="panel" id="p-talk">${talkHtml(u.id)}</section>
-      <section class="panel" id="p-qna"></section>
 
       <div class="tags" style="justify-content:space-between;padding-bottom:40px">
         ${prev ? `<a class="tag" href="unit.html?id=${prev.id}">← 주제 ${pad(prev.id)}</a>` : "<span></span>"}
         ${next ? `<a class="tag" href="unit.html?id=${next.id}">주제 ${pad(next.id)} →</a>` : "<span></span>"}
       </div>`;
 
-    let qnaReady = false;
+    // 활동 탭은 처음 열 때 그림 (assets/work.js)
+    const ready = {};
     function showTab(t) {
       document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x.dataset.t === t));
       document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + t));
-      if (t === "qna" && !qnaReady) { qnaReady = true; renderQna(document.getElementById("p-qna"), { topic: u.id, units }); }
+      const el = document.getElementById("p-" + t);
+      if (t === "make" && !ready.make) {
+        ready.make = true;
+        el.innerHTML = `<p class="talk-note">📺 영상을 보고 궁금한 점을 질문 한 개로 만들어 올리고, 친구들 질문에 대답도 해 봐요! (수행 연계)</p><div></div>`;
+        renderQna(el.lastElementChild, { topic: u.id, units });
+      }
+      if (t === "talk" && !ready.talk) { ready.talk = true; renderTalkWork(el, u); }
     }
     document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.t));
-    if (location.hash === "#qna") showTab("qna");
-    if (location.hash === "#talk") showTab("talk");
+    const hash = location.hash.slice(1);
+    if (hash === "qna" || hash === "make") showTab("make");
+    if (hash === "talk") showTab("talk");
     });
-
-    // 말하기 수행 탭 (assets/speaking.js)
-    function talkHtml(id) {
-      const s = (typeof SPEAKING !== "undefined") && SPEAKING[id];
-      if (!s) return `<div class="empty">말하기 수행을 준비하고 있어요.</div>`;
-      const quick = s.quick.length ? `
-        <div class="talk-card">
-          <h3>수업 중 짧게 말하기</h3>
-          <ol class="talk-quick">${s.quick.map(q => `<li>${esc(q)}</li>`).join("")}</ol>
-        </div>` : "";
-      const a = s.act;
-      return `
-        <p class="talk-note">🎤 노트에 생각을 정리한 뒤 친구들 앞에서 말해 봐요. 인상적인 발표는 선생님이 기록해 두어요.</p>
-        ${quick}
-        <div class="talk-card main">
-          <div class="talk-label">말하기 수행 활동 <span>${esc(a.pages)}</span></div>
-          <h3>${esc(a.title)}</h3>
-          <p>${esc(a.overview)}</p>
-          <ol class="talk-steps">${a.steps.map(t => `<li>${esc(t)}</li>`).join("")}</ol>
-          ${a.ai ? `<div class="talk-ai">🤖 ${esc(a.ai)}</div>` : ""}
-        </div>`;
-    }
   </script>
 </body>
 </html>
