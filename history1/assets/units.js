@@ -13,7 +13,7 @@ const SHEET_ID = "1ANIWeaxtnLs3GsI2sGdAfAAQu6P2DW8mUmOyDLOLuqc";
 const SHEET_NAME = "자료목록";
 
 // 질문방 주소 (앱스 스크립트 웹 앱 배포 후 받은 주소). 비어 있으면 "준비 중"으로 표시됩니다.
-const QNA_URL = "https://script.google.com/macros/s/AKfycbwDWgd21k4ex-zfoQL-oIoDP5-B-gsPDqi1EluotwhEXU2TwslY-GJavUnQtDViygo0dA/exec";
+const QNA_URL = "https://script.google.com/macros/s/AKfycbzx2vTC1BVPyNHBrPbtnCxdReceA60KGyyWe6OX39fJDKDKDYmi3oxO94ChZfgKZHCXTA/exec";
 
 const SITE = {
   title: "한국사1 공부방",

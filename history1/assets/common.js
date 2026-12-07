@@ -11,13 +11,75 @@ function renderHeader(active) {
     .map(([href, label, key]) =>
       `<a href="${href}" class="${key === active ? "on" : ""}">${label}</a>`)
     .join("");
+  const me = getMe();
   document.getElementById("header").innerHTML = `
     <header class="top"><div class="wrap">
       <a class="brand" href="index.html">${SITE.title.replace("한국사1", "<span>한국사1</span>")}</a>
       <nav class="menu">${nav}</nav>
+      ${me ? `<div class="whoami">${esc(me.sid)} <button type="button" id="logout">나가기</button></div>` : ""}
     </div></header>`;
   document.getElementById("footer").innerHTML =
     `<footer>${SITE.teacher}의 ${SITE.title}</footer>`;
+  const out = document.getElementById("logout");
+  if (out) out.onclick = () => {
+    if (confirm("이 기기에서 나갈까요? 다음에 들어올 때 학번과 확인코드를 다시 적어야 해요.")) {
+      localStorage.removeItem(ME_KEY); location.reload();
+    }
+  };
+  if (!me) showLogin(active);
+}
+
+// ── 처음 한 번만 학번·확인코드로 들어오기 (이 기기에 기억) ──
+const ME_KEY = "hist1_me";
+function getMe() {
+  try {
+    const m = JSON.parse(localStorage.getItem(ME_KEY));
+    return m && m.sid && m.code ? m : null;
+  } catch (e) { return null; }
+}
+
+function showLogin(active) {
+  if (typeof QNA_URL === "undefined" || !QNA_URL) return; // 질문방 서버가 없으면 그냥 들어감
+  const box = document.createElement("div");
+  box.className = "login";
+  box.innerHTML = `
+    <form class="login-card">
+      <h2><span>한국사1</span> 공부방</h2>
+      <p>처음 한 번만 학번과 확인코드를 적어 주세요.<br>다음부터는 바로 들어와요.</p>
+      <input name="sid" inputmode="numeric" autocomplete="off" placeholder="학번 (예: 20301)" required>
+      <input name="code" type="password" inputmode="numeric" autocomplete="off" placeholder="확인코드" required>
+      <button type="submit">들어가기</button>
+      <div class="login-msg"></div>
+      <small>확인코드를 모르면 선생님께 물어보세요.<br>학교 컴퓨터처럼 여럿이 쓰는 기기에서는 다 쓰고 위쪽 <b>나가기</b>를 눌러 주세요.</small>
+    </form>`;
+  document.body.appendChild(box);
+  document.body.classList.add("locked");
+  const f = box.querySelector("form"), msg = box.querySelector(".login-msg");
+  f.sid.focus();
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const sid = f.sid.value.trim(), code = f.code.value.trim();
+    const btn = f.querySelector("button");
+    btn.disabled = true; msg.textContent = "확인하는 중…";
+    try {
+      const res = await fetch(QNA_URL, {
+        method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ type: "login", sid, code }),
+      });
+      const r = await res.json();
+      if (r.ok) {
+        localStorage.setItem(ME_KEY, JSON.stringify({ sid, code }));
+        box.remove(); document.body.classList.remove("locked");
+        renderHeader(active);
+        document.dispatchEvent(new Event("me-ready"));
+        return;
+      }
+      msg.textContent = r.msg || "학번 또는 확인코드가 맞지 않아요.";
+    } catch (e) {
+      msg.textContent = "연결하지 못했어요. 인터넷 연결을 확인해 주세요.";
+    }
+    btn.disabled = false;
+  };
 }
 
 // 유튜브 주소/ID → 삽입용 주소

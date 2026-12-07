@@ -3,14 +3,8 @@
 // renderQna(요소, { topic: 주제번호(없으면 전체), units: 주제 목록 })
 // ============================================================
 
-const QNA_ME_KEY = "qna_me";
-
-function qnaMe() {
-  try { return JSON.parse(sessionStorage.getItem(QNA_ME_KEY)) || {}; } catch (e) { return {}; }
-}
-function qnaSaveMe(sid, code) {
-  sessionStorage.setItem(QNA_ME_KEY, JSON.stringify({ sid, code }));
-}
+// 학번·확인코드는 공부방에 처음 들어올 때 한 번 적은 것(common.js의 getMe)을 씀
+function qnaMe() { return getMe() || {}; }
 
 async function qnaFetchList(topic) {
   const url = QNA_URL + (topic ? `?topic=${topic}` : "");
@@ -37,8 +31,7 @@ function renderQna(el, opts) {
     return;
   }
 
-  const me = qnaMe();
-  const topicSelect = topic ? "" : `
+    const topicSelect = topic ? "" : `
       <select id="qna-topic">
         <option value="">주제 고르기</option>
         ${units.map(u => `<option value="${u.id}">주제 ${pad(u.id)}. ${esc(u.title)}</option>`).join("")}
@@ -46,12 +39,6 @@ function renderQna(el, opts) {
 
   el.innerHTML = `
     <div class="qna">
-      <div class="qna-me">
-        <b>내 정보</b>
-        <input id="qna-sid" inputmode="numeric" placeholder="학번 (예: 10203)" value="${esc(me.sid || "")}">
-        <input id="qna-code" type="password" inputmode="numeric" placeholder="확인코드" value="${esc(me.code || "")}">
-        <small>질문과 답변을 올릴 때 필요해요. 친구들에게는 이름이 김*수처럼 가려져 보여요.</small>
-      </div>
 
       <div class="qna-ask">
         <b>${topic ? "이 주제에 대해 질문하기" : "질문하기"}</b>
@@ -73,11 +60,8 @@ function renderQna(el, opts) {
   const $ = s => el.querySelector(s);
 
   function who() {
-    const sid = $("#qna-sid").value.trim();
-    const code = $("#qna-code").value.trim();
-    if (!sid || !code) return null;
-    qnaSaveMe(sid, code);
-    return { sid, code };
+    const m = getMe();
+    return m ? { sid: m.sid, code: m.code } : null;
   }
 
   async function load() {
@@ -119,7 +103,7 @@ function renderQna(el, opts) {
 
   async function post(btn, msgEl, payload, onDone) {
     const me = who();
-    if (!me) { msgEl.textContent = "학번과 확인코드를 먼저 적어 주세요."; return; }
+    if (!me) { msgEl.textContent = "공부방에 다시 들어와 학번과 확인코드를 적어 주세요."; return; }
     btn.disabled = true;
     msgEl.textContent = "올리는 중…";
     try {
@@ -141,6 +125,11 @@ function renderQna(el, opts) {
   };
 
   $("#qna-reload").onclick = load;
+
+  // 붙여넣기 막기 (work.js)
+  if (typeof guardWriting === "function") {
+    guardWriting(el, t => { $("#qna-msg").textContent = t; });
+  }
 
   $("#qna-list").addEventListener("click", ev => {
     const card = ev.target.closest(".qna-q");
