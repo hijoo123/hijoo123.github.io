@@ -59,6 +59,9 @@
     .rec .txt { white-space:pre-wrap; line-height:1.6; font-size:15px; }
     .rec button { border:0; background:none; color:var(--muted); font-size:12px; cursor:pointer; padding:0; }
     .rec.wait { opacity:.6; }
+    .names { margin-top:18px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
+    .names summary { font-weight:700; color:var(--accent); cursor:pointer; }
+    .now small { display:block; font-size:22px; color:var(--ink); font-weight:700; }
     [hidden] { display:none !important; }
   </style>
 </head>
@@ -113,9 +116,22 @@
       <label class="t">학생 (눌러서 바꿀 수도 있어요)</label>
       <div class="grid" id="students"><span class="tip">불러오는 중…</span></div>
 
+      <details class="names" id="namesBox">
+        <summary>📝 부르는 이름 <span id="namesCount"></span></summary>
+        <p class="tip">"현주 말해 볼까?"처럼 이름으로 부르려면 번호와 이름을 한 줄에 하나씩 적어요.
+          <b>이 휴대폰에만 저장</b>되고 시트·서버에는 올라가지 않아요.</p>
+        <textarea id="names" rows="8" placeholder="1 현주&#10;2 민수&#10;3 큰지민&#10;(잘못 받아써지는 이름은 옆에 더 적어요: 1 현주 현수)"></textarea>
+        <div class="memo-row">
+          <button class="btn" id="namesSave">이 반 이름 저장</button>
+          <button class="btn sub" id="namesExport">전체 복사(백업)</button>
+        </div>
+        <p class="tip">휴대폰을 바꿀 때: 「전체 복사」로 복사해 나와의 채팅 등에 보관했다가, 새 휴대폰에서 이 칸에 붙여 넣고 저장하면 모든 반이 한 번에 들어가요.</p>
+        <div class="msg" id="namesMsg"></div>
+      </details>
+
       <div class="help">
         <b>이렇게 말해요</b><br>
-        · <b>"3번 학생"</b> → 3번 선택, 앞 학생 내용은 자동 저장<br>
+        · <b>"3번 학생"</b> 또는 <b>"현주 말해 볼까?"</b> → 그 학생 선택, 앞 학생 내용은 자동 저장<br>
         · <b>"방금 거 취소"</b> → 지금 받아쓴 내용 지우기<br>
         · <b>"기록 끝"</b> → 저장하고 듣기 멈추기<br>
         · 학생 발표가 끝나면 선생님이 한 문장으로 되짚어 주면 가장 정확해요.<br>
@@ -163,6 +179,50 @@
     function classLabel(c) { return /^\d{2,3}$/.test(c) ? c[0] + "학년 " + Number(c.slice(1)) + "반" : c; }
     function numOf(sid) { return sid.length > 2 ? Number(sid.slice(-2)) + "번" : sid; }
     function say(t) { $("msg").textContent = t; }
+
+    // ── 부르는 이름: 이 휴대폰(localStorage)에만 저장. 서버로는 학번만 보냄 ──
+    var NAMES_KEY = "hist1_names";
+    var NAMES = {};  // { "2101": ["현주", "현수"], ... }
+    try { NAMES = JSON.parse(localStorage.getItem(NAMES_KEY)) || {}; } catch (e) { NAMES = {}; }
+    function nameOf(sid) { return (NAMES[sid] && NAMES[sid][0]) || ""; }
+    function who(sid) { var n = nameOf(sid); return numOf(sid) + (n ? " " + n : ""); }
+    function namesText(c) { // 이 반의 이름을 "1 현주 현수" 줄로
+      return Object.keys(NAMES).filter(function (s) { return classOf(s) === c; }).sort()
+        .map(function (s) { return Number(s.slice(-2)) + " " + NAMES[s].join(" "); }).join("\n");
+    }
+    function showNames() {
+      $("names").value = namesText(curClass);
+      var n = Object.keys(NAMES).filter(function (s) { return classOf(s) === curClass; }).length;
+      $("namesCount").textContent = n ? "(" + classLabel(curClass) + " " + n + "명)" : "";
+    }
+    $("namesSave").onclick = function () {
+      var lines = $("names").value.split(/\n/), next = {}, bad = [], touched = {};
+      lines.forEach(function (line) {
+        var p = line.trim().split(/[\s,]+/).filter(Boolean);
+        if (p.length < 2 || !/^\d+$/.test(p[0])) { if (line.trim()) bad.push(line.trim()); return; }
+        // 1~2자리 = 지금 고른 반의 번호, 3자리 이상 = 학번 전체(백업 붙여 넣기)
+        var sid = p[0].length <= 2 ? curClass + (p[0].length < 2 ? "0" : "") + p[0] : p[0];
+        var al = p.slice(1).filter(function (a) { return a.length >= 2; });
+        if (!al.length) { bad.push(line.trim()); return; }
+        next[sid] = al; touched[classOf(sid)] = 1;
+      });
+      if (!Object.keys(touched).length && !$("names").value.trim()) touched[curClass] = 1; // 다 지우면 이 반 비우기
+      Object.keys(NAMES).forEach(function (s) { if (!touched[classOf(s)]) next[s] = NAMES[s]; });
+      // 같은 반에 같은 이름이 있으면 알려 줌
+      var dup = [], seen = {};
+      Object.keys(next).forEach(function (s) { next[s].forEach(function (a) {
+        var k = classOf(s) + "|" + a; if (seen[k] && seen[k] !== s) dup.push(a); seen[k] = s; }); });
+      NAMES = next; localStorage.setItem(NAMES_KEY, JSON.stringify(NAMES));
+      showNames(); renderStudents(); setCur(cur);
+      $("namesMsg").textContent = (dup.length ? "⚠️ 같은 반에 겹치는 이름: " + dup.join(", ") + " — 다르게 바꿔 주세요. " : "✅ 저장했어요. ") +
+        (bad.length ? "(못 읽은 줄: " + bad.join(" / ") + ")" : "");
+    };
+    $("namesExport").onclick = async function () {
+      var all = Object.keys(NAMES).sort().map(function (s) { return s + " " + NAMES[s].join(" "); }).join("\n");
+      if (!all) { $("namesMsg").textContent = "아직 저장한 이름이 없어요."; return; }
+      try { await navigator.clipboard.writeText(all); $("namesMsg").textContent = "📋 전체 이름 목록을 복사했어요. 안전한 곳에 붙여 넣어 보관하세요."; }
+      catch (e) { $("names").value = all; $("namesMsg").textContent = "칸에 전체 목록을 띄웠어요. 길게 눌러 복사하세요."; }
+    };
 
     // ── 서버 (질문방 앱스 스크립트, 선생님 키로 확인) ──
     function getKey() { return localStorage.getItem(KEY_NAME) || ""; }
@@ -234,13 +294,13 @@
           setCur(""); renderClasses();
         };
       });
-      renderStudents();
+      renderStudents(); showNames();
     }
     function renderStudents() {
       var list = students.filter(function (s) { return classOf(s.sid) === curClass; });
       $("students").innerHTML = list.length ? list.map(function (s) {
         return '<button class="chip' + (s.sid === cur ? " on" : "") + (doneToday[s.sid] ? " done" : "") +
-          '" data-s="' + esc(s.sid) + '">' + esc(numOf(s.sid)) + "</button>"; }).join("")
+          '" data-s="' + esc(s.sid) + '">' + esc(numOf(s.sid)) + (nameOf(s.sid) ? "<br><small>" + esc(nameOf(s.sid)) + "</small>" : "") + "</button>"; }).join("")
         : '<span class="tip">학생명단 탭에 학생을 먼저 넣어 주세요.</span>';
       Array.prototype.forEach.call($("students").querySelectorAll(".chip"), function (b) {
         b.onclick = function () { if (b.dataset.s !== cur) { commit(); setCur(b.dataset.s); } };
@@ -248,7 +308,7 @@
     }
     function setCur(sid) {
       cur = sid;
-      $("now").textContent = sid ? numOf(sid) : "번호를 불러 주세요";
+      $("now").innerHTML = sid ? esc(numOf(sid)) + (nameOf(sid) ? "<small>" + esc(nameOf(sid)) + "</small>" : "") : "번호를 불러 주세요";
       $("now").classList.toggle("none", !sid);
       renderStudents();
     }
@@ -268,7 +328,7 @@
       var job = queue[0];
       try {
         var r = await api({ type: "t_save", topic: job.topic, task: job.task, sids: [job.sid], text: job.text });
-        if (r.ok) { queue.shift(); say("✅ " + numOf(job.sid) + " 저장했어요."); lastRecent = r.recent; }
+        if (r.ok) { queue.shift(); say("✅ " + who(job.sid) + " 저장했어요."); lastRecent = r.recent; }
         else { say("⚠️ " + r.msg); saving = false; renderPending(); return; }
       } catch (e) {
         say("⚠️ 인터넷이 끊겨서 저장을 기다리는 중이에요. 연결되면 다시 시도해요.");
@@ -285,7 +345,7 @@
           '</div><div class="txt">' + esc(j.text) + "</div></div>"; }).join("");
       $("recent").innerHTML = wait + (lastRecent.length ? lastRecent.map(function (r) {
         return '<div class="rec"><div class="meta"><span>' + esc(r.time) + " · 주제" + esc(r.topic) + " · " + esc(r.task) +
-          '</span><button data-id="' + esc(r.id) + '">지우기</button></div><div class="who">' + esc(r.sid) +
+          '</span><button data-id="' + esc(r.id) + '">지우기</button></div><div class="who">' + esc(r.sid + (nameOf(r.sid) ? " " + nameOf(r.sid) : "")) +
           '</div><div class="txt">' + esc(r.text) + "</div></div>"; }).join("")
         : (wait ? "" : '<p class="tip">아직 기록이 없어요.</p>'));
       Array.prototype.forEach.call($("recent").querySelectorAll("button[data-id]"), function (b) {
@@ -334,6 +394,15 @@
         var n = isDigit ? Number(m[1]) : korNum(m[1]);
         if (n >= 1 && n <= 40) { if (!hit) hit = { index: m.index }; hit.n = n; }
       }
+      if (!hit) {                               // 이름으로 부르기: "현주 말해 볼까?", "현주야", "현주 학생"
+        var nh = findName(t);
+        if (nh) {
+          append(t.slice(0, nh.index));
+          commit(); setCur(nh.sid);
+          say("🎯 " + who(nh.sid) + " 학생을 골랐어요.");
+          return;
+        }
+      }
       if (hit) {
         append(t.slice(0, hit.index));          // 번호 앞의 말은 앞 학생 내용
         var sid = curClass + (hit.n < 10 ? "0" : "") + hit.n;
@@ -343,6 +412,29 @@
         return;
       }
       append(t);
+    }
+    // 문장 속에서 "부르는" 이름 찾기 — 발표 내용을 되짚을 때 이름이 나와도 학생이 바뀌지 않도록
+    // 이름 뒤에 야/아/학생/씨가 붙거나, 같은 문장 뒤쪽에 부르는 말(말해·발표·해 볼까 등)이 있을 때만 인식
+    var CALL_WORD = /(말해|발표|얘기해|이야기해|대답|읽어|해\s*볼|해\s*줄|해\s*봐|해\s*줘|할까|볼까)/;
+    function findName(t) {
+      var best = null;
+      Object.keys(NAMES).forEach(function (sid) {
+        if (classOf(sid) !== curClass || sid === cur) return;
+        NAMES[sid].forEach(function (a) {
+          var i = t.indexOf(a);
+          while (i >= 0) {
+            var after = t.slice(i + a.length);
+            var voc = /^\s*(야|아|학생|씨)(?![가-힣])/.test(after) || /^야/.test(after);
+            if (voc || CALL_WORD.test(after)) {
+              var end = i + a.length; // 한 문장에 여럿이면 마지막에 부른 학생, 겹치면 긴 이름(큰지민 > 지민)
+              if (!best || end > best.end || (end === best.end && a.length > best.len)) best = { sid: sid, index: i, end: end, len: a.length };
+              break;
+            }
+            i = t.indexOf(a, i + 1);
+          }
+        });
+      });
+      return best;
     }
     function append(t) {
       t = String(t || "").trim();
