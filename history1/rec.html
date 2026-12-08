@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>음성 발표 기록</title>
+  <style>
+    :root { --bg:#fffaf8; --band:#ffe4df; --ink:#4a3532; --muted:#9a7f7a; --line:#f6dcd7;
+            --accent:#d9675c; --btn:#f4867b; --soft:#ffeae6; --ok:#3f9b72; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink);
+           font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif; font-size:16px; }
+    header { background:var(--band); padding:14px 16px; }
+    header h1 { margin:0; font-size:19px; }
+    header p { margin:4px 0 0; font-size:13px; color:var(--muted); }
+    main { padding:14px 16px 80px; max-width:640px; margin:0 auto; }
+    label.t { display:block; font-size:13px; font-weight:700; color:var(--accent); margin:16px 0 6px; }
+    select, textarea, input { width:100%; font:inherit; padding:10px 12px; border:1px solid var(--line);
+                              border-radius:10px; background:#fff; color:var(--ink); }
+    textarea { min-height:110px; line-height:1.6; resize:vertical; }
+    .row2 { display:flex; gap:8px; } .row2 > * { flex:1; min-width:0; }
+    @media (max-width: 560px) { .row2 { display:block; } }
+    .chips { display:flex; flex-wrap:wrap; gap:6px; }
+    .chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:8px 12px;
+            font:inherit; font-size:14px; color:var(--ink); cursor:pointer; }
+    .chip.on { background:var(--btn); border-color:var(--btn); color:#fff; font-weight:700; }
+    .chip.done { border-color:var(--ok); color:var(--ok); }
+    .chip.done.on { background:var(--btn); border-color:var(--btn); color:#fff; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(64px,1fr)); gap:6px; }
+    .grid .chip { border-radius:10px; padding:10px 4px; text-align:center; }
+    .tip { font-size:13px; color:var(--muted); margin:6px 0 0; line-height:1.6; }
+    .btn { border:0; border-radius:12px; background:var(--btn); color:#fff; font:inherit; font-weight:700;
+           padding:12px 14px; cursor:pointer; }
+    .btn.sub { background:#fff; color:var(--accent); border:1px solid var(--line); }
+    .btn:disabled { opacity:.5; }
+    .msg { min-height:22px; margin-top:8px; font-size:14px; color:var(--accent); text-align:center; }
+
+    .stage { margin-top:18px; background:#fff; border:2px solid var(--line); border-radius:18px; padding:16px; text-align:center; }
+    .stage.live { border-color:var(--btn); box-shadow:0 0 0 4px var(--soft); }
+    .now-label { font-size:13px; color:var(--muted); }
+    .now { font-size:52px; font-weight:800; color:var(--accent); line-height:1.15; margin:4px 0; }
+    .now.none { font-size:22px; color:var(--muted); font-weight:700; padding:14px 0; }
+    .state { font-size:14px; color:var(--muted); min-height:20px; }
+    .state.live::before { content:""; display:inline-block; width:10px; height:10px; border-radius:50%;
+                          background:#e5484d; margin-right:6px; animation:blink 1s infinite; }
+    @keyframes blink { 50% { opacity:.2; } }
+    .interim { min-height:24px; font-size:15px; color:var(--muted); margin-top:6px; }
+    .mic { width:100%; margin-top:12px; font-size:19px; padding:16px; }
+    .mic.stop { background:#4a3532; }
+    .memo-row { display:flex; gap:8px; margin-top:8px; } .memo-row .btn { flex:1; }
+
+    .help { background:var(--soft); border-radius:12px; padding:10px 14px; margin-top:18px; font-size:14px; line-height:1.7; }
+    .help b { color:var(--accent); }
+    h2 { font-size:16px; margin:28px 0 8px; }
+    .rec { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+    .rec .meta { font-size:12px; color:var(--muted); display:flex; justify-content:space-between; gap:8px; }
+    .rec .who { font-weight:700; margin:2px 0; }
+    .rec .txt { white-space:pre-wrap; line-height:1.6; font-size:15px; }
+    .rec button { border:0; background:none; color:var(--muted); font-size:12px; cursor:pointer; padding:0; }
+    .rec.wait { opacity:.6; }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎤 음성 발표 기록</h1>
+    <p>"3번 학생 말해 볼까요?" 하고 부르면 3번이 골라지고 받아쓰기가 시작돼요. 녹음 파일은 남기지 않고 글만 저장해요.</p>
+  </header>
+
+  <main>
+    <!-- 처음 한 번: 선생님 키 넣기 -->
+    <section id="setup" hidden>
+      <label class="t" for="key">선생님 키</label>
+      <input id="key" type="password" autocomplete="off" placeholder="선생님 키를 넣어 주세요">
+      <button class="btn" id="keyBtn" style="width:100%;margin-top:10px">시작하기</button>
+      <p class="tip">처음 한 번만 넣으면 이 휴대폰이 기억해요. 키는 선생님만 알고 있어야 해요.</p>
+      <div class="msg" id="keyMsg"></div>
+    </section>
+
+    <section id="app" hidden>
+      <div class="row2">
+        <div>
+          <label class="t" for="topic">주제</label>
+          <select id="topic"></select>
+        </div>
+        <div>
+          <label class="t" for="task">활동</label>
+          <select id="task"></select>
+        </div>
+      </div>
+      <input id="other" type="text" placeholder="활동 이름을 직접 적어 주세요" hidden style="margin-top:6px">
+
+      <label class="t">반</label>
+      <div class="chips" id="classes"></div>
+
+      <div class="stage" id="stage">
+        <div class="now-label">지금 기록하는 학생</div>
+        <div class="now none" id="now">번호를 불러 주세요</div>
+        <div class="state" id="state">멈춤</div>
+        <div class="interim" id="interim"></div>
+        <button class="btn mic" id="mic">🎙️ 듣기 시작</button>
+      </div>
+
+      <label class="t" for="memo">받아쓴 내용 (고쳐도 돼요)</label>
+      <textarea id="memo" placeholder="학생 번호를 부른 뒤 말하는 내용이 여기에 적혀요."></textarea>
+      <div class="memo-row">
+        <button class="btn" id="saveNow">💾 지금 저장</button>
+        <button class="btn sub" id="clear">지우기</button>
+      </div>
+      <div class="msg" id="msg"></div>
+
+      <label class="t">학생 (눌러서 바꿀 수도 있어요)</label>
+      <div class="grid" id="students"><span class="tip">불러오는 중…</span></div>
+
+      <div class="help">
+        <b>이렇게 말해요</b><br>
+        · <b>"3번 학생"</b> → 3번 선택, 앞 학생 내용은 자동 저장<br>
+        · <b>"방금 거 취소"</b> → 지금 받아쓴 내용 지우기<br>
+        · <b>"기록 끝"</b> → 저장하고 듣기 멈추기<br>
+        · 학생 발표가 끝나면 선생님이 한 문장으로 되짚어 주면 가장 정확해요.<br>
+        &nbsp;&nbsp;예: "서원 철폐가 백성의 부담을 줄였다고 평가했네요."
+      </div>
+
+      <h2>최근 기록</h2>
+      <div id="recent"></div>
+      <p class="tip" style="margin-top:20px">이 휴대폰에서 키 지우기: <button class="rec-btn" id="forget"
+        style="border:0;background:none;color:var(--accent);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer">키 지우기</button></p>
+    </section>
+  </main>
+
+  <script src="assets/units.js"></script>
+  <script>
+    // ── 주제·활동 목록 (발표 기록 앱과 같음) ──
+    var TASKS = {
+      1: ["한강 쟁탈전 『삼국 뉴스 속보』", "짧은 말하기: 연맹체 국가", "짧은 말하기: 칠지도와 백제·왜"],
+      2: ["신라의 삼국 통일 평가", "짧은 말하기: 발해는 우리 역사"],
+      3: ["고려 왕 인터뷰 『왕의 한마디』", "짧은 말하기: 왕건의 호족 정책"],
+      4: ["서희에게 배우는 외교 담판", "짧은 말하기: 묘청의 서경 천도 운동"],
+      5: ["고려 후기 지배층 인포그래픽"],
+      6: ["조광조에게 보내는 편지", "짧은 말하기: 6조 직계제 vs 의정부 서사제"],
+      7: ["주화론 vs 주전론 토론", "짧은 말하기: 붕당 정치와 정당 정치"],
+      8: ["흥선 대원군의 정책 평가", "짧은 말하기: 호포제에 대한 반응", "짧은 말하기: 통상 수교 거부의 영향"],
+      9: ["개화파 vs 위정척사파 토론", "짧은 말하기: 강화도 조약의 불평등 조항"],
+      10: ["전봉준의 일기 쓰기", "짧은 말하기: 폐정 개혁안과 갑오개혁"],
+      11: ["『독립신문』 기자 되어 보기", "짧은 말하기: 독립문과 영은문"],
+      12: ["국권 피탈 타임라인 카드", "짧은 말하기: 독도·간도 설명하기"],
+      13: ["1907년, 나는 어떤 길을 선택할까?", "짧은 말하기: 안중근의 동양 평화"],
+      14: ["나의 주제탐구 보고서", "짧은 말하기: 대동법", "짧은 말하기: 가족 제도 비교"]
+    };
+    var TOPICS = ["선사 시대 ~ 삼국 시대", "남북국 시대", "고려의 건국과 발전", "고려 전기 대외 관계",
+      "고려 후기 대외 관계", "조선 전기", "조선 후기", "흥선 대원군의 집권", "강화도 조약 ~ 갑신정변",
+      "동학 농민 운동 ~ 갑오개혁", "독립 협회와 대한 제국", "일본의 강제 병합", "일본에 저항하다!", "주제 탐구"];
+
+    var KEY_NAME = "hist1_tkey";
+    var $ = function (id) { return document.getElementById(id); };
+    var students = [], curClass = "", cur = "", doneToday = {};
+    var queue = [], saving = false;
+
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function classOf(sid) { return sid.length > 2 ? sid.slice(0, -2) : sid; }
+    function classLabel(c) { return /^\d{2,3}$/.test(c) ? c[0] + "학년 " + Number(c.slice(1)) + "반" : c; }
+    function numOf(sid) { return sid.length > 2 ? Number(sid.slice(-2)) + "번" : sid; }
+    function say(t) { $("msg").textContent = t; }
+
+    // ── 서버 (질문방 앱스 스크립트, 선생님 키로 확인) ──
+    function getKey() { return localStorage.getItem(KEY_NAME) || ""; }
+    async function api(data) {
+      data.key = getKey();
+      var res = await fetch(QNA_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+                                       body: JSON.stringify(data) });
+      var r = await res.json();
+      if (r.badKey) { localStorage.removeItem(KEY_NAME); showSetup(r.msg); }
+      return r;
+    }
+
+    // ── 처음 한 번: 키 ──
+    (function takeKeyFromLink() { // rec.html#k=키 로 열면 저장하고 주소에서 지움
+      var m = location.hash.match(/k=([A-Za-z0-9]+)/);
+      if (m) { localStorage.setItem(KEY_NAME, m[1]); history.replaceState(null, "", location.pathname); }
+    })();
+    function showSetup(t) { $("setup").hidden = false; $("app").hidden = true; $("keyMsg").textContent = t || ""; }
+    $("keyBtn").onclick = function () {
+      var k = $("key").value.trim();
+      if (!k) return;
+      localStorage.setItem(KEY_NAME, k);
+      start();
+    };
+    $("forget").onclick = function () {
+      if (confirm("이 휴대폰에서 선생님 키를 지울까요? 다시 쓰려면 키를 새로 넣어야 해요.")) {
+        localStorage.removeItem(KEY_NAME); location.reload();
+      }
+    };
+
+    async function start() {
+      if (!getKey()) { showSetup(); return; }
+      $("keyMsg").textContent = "확인하는 중…";
+      try {
+        var d = await api({ type: "t_data" });
+        if (!d.ok) { if (!d.badKey) showSetup(d.msg); return; }
+        $("setup").hidden = true; $("app").hidden = false;
+        students = d.students; renderClasses(); renderRecent(d.recent);
+      } catch (e) { showSetup("연결하지 못했어요. 인터넷을 확인해 주세요."); }
+    }
+
+    // ── 주제·활동·반·학생 ──
+    function fillTopics() {
+      $("topic").innerHTML = TOPICS.map(function (t, i) {
+        return '<option value="' + (i + 1) + '">' + (i + 1) + ". " + esc(t) + "</option>"; }).join("");
+      $("topic").value = localStorage.getItem("talk_topic") || "1";
+      fillTasks();
+    }
+    function fillTasks() {
+      var list = (TASKS[$("topic").value] || []).concat(["질문·토론 참여", "기타 (직접 적기)"]);
+      $("task").innerHTML = list.map(function (t) { return "<option>" + esc(t) + "</option>"; }).join("");
+      $("other").hidden = true;
+    }
+    $("topic").onchange = function () { localStorage.setItem("talk_topic", this.value); fillTasks(); };
+    $("task").onchange = function () { $("other").hidden = this.value.indexOf("기타") !== 0; };
+    function taskName() { return $("task").value.indexOf("기타") === 0 ? ($("other").value.trim() || "기타") : $("task").value; }
+
+    function renderClasses() {
+      var cs = [];
+      students.forEach(function (s) { var c = classOf(s.sid); if (cs.indexOf(c) < 0) cs.push(c); });
+      cs.sort();
+      if (cs.indexOf(curClass) < 0) curClass = localStorage.getItem("talk_class") || "";
+      if (cs.indexOf(curClass) < 0) curClass = cs[0] || "";
+      $("classes").innerHTML = cs.map(function (c) {
+        return '<button class="chip' + (c === curClass ? " on" : "") + '" data-c="' + esc(c) + '">' + esc(classLabel(c)) + "</button>"; }).join("");
+      Array.prototype.forEach.call($("classes").children, function (b) {
+        b.onclick = function () {
+          commit(); curClass = b.dataset.c; localStorage.setItem("talk_class", curClass);
+          setCur(""); renderClasses();
+        };
+      });
+      renderStudents();
+    }
+    function renderStudents() {
+      var list = students.filter(function (s) { return classOf(s.sid) === curClass; });
+      $("students").innerHTML = list.length ? list.map(function (s) {
+        return '<button class="chip' + (s.sid === cur ? " on" : "") + (doneToday[s.sid] ? " done" : "") +
+          '" data-s="' + esc(s.sid) + '">' + esc(numOf(s.sid)) + "</button>"; }).join("")
+        : '<span class="tip">학생명단 탭에 학생을 먼저 넣어 주세요.</span>';
+      Array.prototype.forEach.call($("students").querySelectorAll(".chip"), function (b) {
+        b.onclick = function () { if (b.dataset.s !== cur) { commit(); setCur(b.dataset.s); } };
+      });
+    }
+    function setCur(sid) {
+      cur = sid;
+      $("now").textContent = sid ? numOf(sid) : "번호를 불러 주세요";
+      $("now").classList.toggle("none", !sid);
+      renderStudents();
+    }
+
+    // ── 저장 (앞 학생 내용은 뒤에서 차례로 저장) ──
+    function commit() {
+      var text = $("memo").value.trim();
+      if (!cur || !text) { $("memo").value = ""; return; }
+      queue.push({ sid: cur, text: text, topic: $("topic").value, task: taskName() });
+      doneToday[cur] = 1;
+      $("memo").value = "";
+      renderStudents(); renderPending(); runQueue();
+    }
+    async function runQueue() {
+      if (saving || !queue.length) return;
+      saving = true;
+      var job = queue[0];
+      try {
+        var r = await api({ type: "t_save", topic: job.topic, task: job.task, sids: [job.sid], text: job.text });
+        if (r.ok) { queue.shift(); say("✅ " + numOf(job.sid) + " 저장했어요."); lastRecent = r.recent; }
+        else { say("⚠️ " + r.msg); saving = false; renderPending(); return; }
+      } catch (e) {
+        say("⚠️ 인터넷이 끊겨서 저장을 기다리는 중이에요. 연결되면 다시 시도해요.");
+        saving = false; renderPending(); setTimeout(runQueue, 5000); return;
+      }
+      saving = false; renderPending(); runQueue();
+    }
+    var lastRecent = [];
+    function renderPending() { renderRecent(lastRecent); }
+    function renderRecent(list) {
+      lastRecent = list || [];
+      var wait = queue.map(function (j) {
+        return '<div class="rec wait"><div class="meta"><span>저장하는 중…</span></div><div class="who">' + esc(j.sid) +
+          '</div><div class="txt">' + esc(j.text) + "</div></div>"; }).join("");
+      $("recent").innerHTML = wait + (lastRecent.length ? lastRecent.map(function (r) {
+        return '<div class="rec"><div class="meta"><span>' + esc(r.time) + " · 주제" + esc(r.topic) + " · " + esc(r.task) +
+          '</span><button data-id="' + esc(r.id) + '">지우기</button></div><div class="who">' + esc(r.sid) +
+          '</div><div class="txt">' + esc(r.text) + "</div></div>"; }).join("")
+        : (wait ? "" : '<p class="tip">아직 기록이 없어요.</p>'));
+      Array.prototype.forEach.call($("recent").querySelectorAll("button[data-id]"), function (b) {
+        b.onclick = async function () {
+          if (!confirm("이 기록을 지울까요? (시트의 숨김 칸에 X가 표시돼요)")) return;
+          var r = await api({ type: "t_hide", id: b.dataset.id });
+          if (r.ok) renderRecent(r.recent); else say("⚠️ " + r.msg);
+        };
+      });
+    }
+    $("saveNow").onclick = function () {
+      if (!cur) { say("학생을 먼저 골라 주세요."); return; }
+      if (!$("memo").value.trim()) { say("저장할 내용이 없어요."); return; }
+      commit();
+    };
+    $("clear").onclick = function () { $("memo").value = ""; say("지웠어요."); };
+    window.addEventListener("beforeunload", function (e) {
+      if (queue.length || $("memo").value.trim()) { e.preventDefault(); e.returnValue = ""; }
+    });
+
+    // ── 말 알아듣기: "3번 학생", "기록 끝", "방금 거 취소" ──
+    var KD = { "일": 1, "이": 2, "삼": 3, "사": 4, "오": 5, "육": 6, "륙": 6, "칠": 7, "팔": 8, "구": 9 };
+    function korNum(s) { // 삼, 십오, 이십삼
+      if (!/십/.test(s)) return KD[s] || 0;
+      var p = s.split("십");
+      return (p[0] ? KD[p[0]] : 1) * 10 + (p[1] ? KD[p[1]] : 0);
+    }
+    var CALL = /(\d{1,2}|[일이삼사오육륙칠팔구]?십[일이삼사오육륙칠팔구]?|[일이삼사오육륙칠팔구])\s*번(?!\s*(?:째|쨰|문제|문항|더|씩))(\s*학생)?/g;
+    var STOP = /기록\s*(?:끝|종료|그만)/;
+    var CANCEL = /(?:방금\s*(?:거|것|내용|꺼)?\s*(?:취소|지워)|지워\s*주세요|지워\s*줘)/;
+
+    // 받아쓴 한 문장을 처리
+    function handleFinal(raw) {
+      var t = String(raw || "").trim();
+      if (!t) return;
+      var m;
+      if ((m = t.match(STOP))) {
+        append(t.slice(0, m.index)); commit(); stopListening(); say("기록을 마쳤어요. 수고하셨어요! 🙌"); return;
+      }
+      if (CANCEL.test(t)) { $("memo").value = ""; say("방금 받아쓴 내용을 지웠어요."); return; }
+
+      var hit = null; CALL.lastIndex = 0;
+      while ((m = CALL.exec(t))) {
+        var isDigit = /^\d/.test(m[1]);
+        if (!isDigit && !m[2]) continue;        // "이번 시간" 같은 말은 건너뜀 (한글 숫자는 "학생"까지 말해야 인식)
+        var n = isDigit ? Number(m[1]) : korNum(m[1]);
+        if (n >= 1 && n <= 40) { if (!hit) hit = { index: m.index }; hit.n = n; }
+      }
+      if (hit) {
+        append(t.slice(0, hit.index));          // 번호 앞의 말은 앞 학생 내용
+        var sid = curClass + (hit.n < 10 ? "0" : "") + hit.n;
+        if (!students.some(function (s) { return s.sid === sid; })) { say("⚠️ " + classLabel(curClass) + " " + hit.n + "번은 명단에 없어요."); return; }
+        commit(); setCur(sid);                  // 부르는 문장("말해 볼까요?")은 기록하지 않음
+        say("🎯 " + hit.n + "번 학생을 골랐어요.");
+        return;
+      }
+      append(t);
+    }
+    function append(t) {
+      t = String(t || "").trim();
+      if (!t) return;
+      if (!cur) { say("학생 번호를 먼저 불러 주세요. 예: \"3번 학생\""); return; }
+      var v = $("memo").value.trim();
+      $("memo").value = v ? v + " " + t : t;
+    }
+
+    // ── 마이크 (휴대폰 크롬의 음성 인식) ──
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var rec = null, listening = false, wake = null;
+    var isAndroid = /Android/i.test(navigator.userAgent);
+
+    function setLive(on) {
+      listening = on;
+      $("mic").textContent = on ? "⏹️ 듣기 멈추기" : "🎙️ 듣기 시작";
+      $("mic").classList.toggle("stop", on);
+      $("stage").classList.toggle("live", on);
+      $("state").classList.toggle("live", on);
+      $("state").textContent = on ? "듣는 중" : "멈춤";
+      if (!on) $("interim").textContent = "";
+    }
+    async function keepAwake() {
+      try { if ("wakeLock" in navigator) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && listening) { keepAwake(); if (rec) try { rec.start(); } catch (e) {} }
+    });
+
+    function makeRec() {
+      var r = new SR();
+      r.lang = "ko-KR";
+      r.interimResults = true;
+      r.continuous = !isAndroid;   // 안드로이드는 문장마다 끊고 다시 켜는 쪽이 안정적
+      r.onresult = function (e) {
+        var interim = "";
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          var tr = e.results[i][0].transcript;
+          if (e.results[i].isFinal) handleFinal(tr); else interim += tr;
+        }
+        $("interim").textContent = interim;
+      };
+      r.onerror = function (e) {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          stopListening(); say("⚠️ 마이크 권한이 필요해요. 주소창 옆 자물쇠 → 마이크 허용을 눌러 주세요.");
+        }
+      };
+      r.onend = function () { if (listening) setTimeout(function () { try { r.start(); } catch (e) {} }, 200); };
+      return r;
+    }
+    function startListening() {
+      if (!SR) { say("⚠️ 이 브라우저는 음성 인식이 안 돼요. 휴대폰의 크롬(Chrome)으로 열어 주세요."); return; }
+      if (!rec) rec = makeRec();
+      setLive(true); keepAwake();
+      try { rec.start(); } catch (e) {}
+      say(cur ? "듣고 있어요." : "듣고 있어요. \"3번 학생\"처럼 번호를 불러 주세요.");
+    }
+    function stopListening() {
+      setLive(false);
+      if (rec) try { rec.stop(); } catch (e) {}
+      if (wake) { try { wake.release(); } catch (e) {} wake = null; }
+    }
+    $("mic").onclick = function () { if (listening) { stopListening(); say("멈췄어요. 받아쓴 내용은 그대로 있어요."); } else startListening(); };
+
+    fillTopics();
+    start();
+  </script>
+</body>
+</html>
