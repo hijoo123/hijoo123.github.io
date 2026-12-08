@@ -70,7 +70,7 @@
       const el = document.getElementById("p-" + t);
       if (t === "make" && !ready.make) {
         ready.make = true;
-        el.innerHTML = `<p class="talk-note">📺 영상을 보고 궁금한 점을 질문 한 개로 만들어 올리고, 친구들 질문에 대답도 해 봐요! (수행 연계)</p><div></div>`;
+        el.innerHTML = `<p class="talk-note">📺 영상을 보고 ① 궁금한 점을 질문 한 개로 만들어 올리고, ② 아래 친구들 질문에 답도 달아 봐요! 질문과 답변 모두 수행평가에 반영돼요.</p><div></div>`;
         renderQna(el.lastElementChild, { topic: u.id, units });
       }
       if (t === "talk" && !ready.talk) { ready.talk = true; renderTalkWork(el, u); }
