@@ -236,3 +236,7 @@ textarea.work-in { line-height: 1.7; resize: vertical; }
 .work-table.quote td { line-height: 1.7; }
 .work-save { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 6px 0 20px; }
 .work-save .qna-btn { padding: 12px 28px; font-size: 16px; }
+/* 친구 질문에 답하기 버튼 (눈에 잘 띄게) */
+.qna-open { margin-top: 10px; border: 1px solid var(--line, #f6dcd7); background: #fff5f3; color: var(--accent, #d9675c);
+  font: inherit; font-size: 14px; font-weight: 700; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+.qna-open:hover { background: var(--accent, #d9675c); color: #fff; }

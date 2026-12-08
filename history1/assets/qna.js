@@ -41,7 +41,7 @@ function renderQna(el, opts) {
     <div class="qna">
 
       <div class="qna-ask">
-        <b>${topic ? "이 주제에 대해 질문하기" : "질문하기"}</b>
+        <b>${topic ? "① 이 주제에 대해 질문하기" : "질문하기"}</b>
         ${topicSelect}
         <textarea id="qna-text" maxlength="500" rows="3" placeholder="영상을 보고 궁금한 점을 질문으로 적어 보세요."></textarea>
         <div class="qna-row">
@@ -51,7 +51,7 @@ function renderQna(el, opts) {
       </div>
 
       <div class="qna-head">
-        <b>${topic ? "이 주제의 질문" : "전체 질문"}</b>
+        <b>${topic ? "② 친구 질문에 답하기" : "전체 질문"}</b>
         <button class="qna-link" id="qna-reload">새로고침</button>
       </div>
       <div id="qna-list"><div class="empty">불러오는 중…</div></div>
@@ -70,7 +70,7 @@ function renderQna(el, opts) {
       const data = await qnaFetchList(topic);
       if (!data.ok) throw new Error();
       if (!data.list.length) {
-        box.innerHTML = `<div class="empty">아직 질문이 없어요. 첫 질문을 올려 보세요!</div>`;
+        box.innerHTML = `<div class="empty">아직 친구들 질문이 없어요. 첫 질문을 올려 보세요!</div>`;
         return;
       }
       box.innerHTML = data.list.map(q => `
@@ -87,7 +87,7 @@ function renderQna(el, opts) {
                 <p>${esc(a.text)}</p>
               </div>`).join("")}
           </div>
-          <button class="qna-link qna-open">💬 답변 달기${q.answers.length ? ` (${q.answers.length})` : ""}</button>
+          <button class="qna-open">💬 이 질문에 답하기${q.answers.length ? ` · 답변 ${q.answers.length}개` : ""}</button>
           <div class="qna-reply" hidden>
             <textarea maxlength="500" rows="2" placeholder="친구의 질문에 답해 보세요."></textarea>
             <div class="qna-row">

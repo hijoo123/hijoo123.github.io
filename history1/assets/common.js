@@ -3,7 +3,6 @@ function renderHeader(active) {
   const items = [
     ["../", "← 작업실", "hub"],
     ["index.html", "공부방", "home"],
-    ["ask.html", "질문 올리기", "ask"],
     ["submit.html", "과제 제출", "submit"],
     ["chat.html", "AI 질문", "chat"],
   ];
